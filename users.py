@@ -82,3 +82,48 @@ def login(data: dict):
             "full_name": user["full_name"]
         }
     }
+@router.put("/update")
+def update_user(data: dict):
+    phone = data.get("phoneNumber")
+    full_name = data.get("full_name")
+    email = data.get("email", "")
+    new_password = data.get("password")
+
+    if not phone:
+        raise HTTPException(400, "Thiếu số điện thoại")
+
+    if not validate_phone(phone):
+        raise HTTPException(400, "Số điện thoại không hợp lệ")
+
+    # tìm user theo phone
+    user = None
+    for u in users_db.values():
+        if u["phoneNumber"] == phone:
+            user = u
+            break
+
+    if not user:
+        raise HTTPException(404, "Người dùng không tồn tại")
+
+    if new_password and len(new_password) < 6:
+        raise HTTPException(400, "Mật khẩu tối thiểu 6 ký tự")
+
+    # ===== UPDATE =====
+    if full_name:
+        user["full_name"] = full_name
+
+    if email is not None:
+        user["email"] = email
+
+    if new_password:
+        user["password"] = generate_password_hash(new_password)
+
+    return {
+        "status": "success",
+        "message": "Cập nhật thông tin thành công",
+        "user": {
+            "phoneNumber": user["phoneNumber"],
+            "email": user["email"],
+            "full_name": user["full_name"]
+        }
+    }
